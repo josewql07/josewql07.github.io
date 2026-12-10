@@ -8,8 +8,8 @@
   "display": "standalone",
   "orientation": "portrait",
   "lang": "es-PE",
-  "background_color": "#f5f6f8",
-  "theme_color": "#3347d1",
+  "background_color": "#0b0e11",
+  "theme_color": "#0b0e11",
   "categories": ["finance", "productivity"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
