@@ -132,13 +132,13 @@ button{cursor:pointer}
 .app.opening .side :is(.lbl,.space .txt,.space .amt,.nav .cnt,.brand .bname,.ws .tx,.ws .chev,.me .tx,.me .chev,.sw,.promo,.space-more,.sec span,.sec-add){animation:lblIn .35s .18s both}
 @keyframes lblIn{from{opacity:0;transform:translateX(-6px)}}
 .tema-anim,.tema-anim *{transition:background-color .45s,color .45s,border-color .45s,fill .45s!important}
-@media(prefers-reduced-motion:reduce){.app,.nav-ind,.tema-anim,.tema-anim *{transition:none!important}.app.opening .side *{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.app.mini .side > *{animation:none!important}.app,.side,.nav-ind,.tema-anim,.tema-anim *{transition:none!important}.app.opening .side *{animation:none!important}}
 
 /* riel delgado (barra encogida) y vista previa al pasar el mouse */
 @media(min-width:960px){
   .app.mini .side{width:64px;z-index:50;transition:width .38s cubic-bezier(.65,0,.25,1),box-shadow .3s,border-radius .3s,padding .3s}
   .app.mini .side.peek{width:252px;box-shadow:0 24px 70px rgba(0,0,0,.55);background:var(--bg)}
-  .app.mini .side:not(.peek){align-items:center;padding:12px 8px;border-radius:999px}
+  .app.mini .side:not(.peek){align-items:center;padding:12px 8px;border-radius:32px}
   .side :is(.lbl,.space .txt,.ws .tx,.me .tx,.brand .bname){white-space:nowrap}
   .app.mini .side:not(.peek) :is(.lbl,.brand .bname,.sw,.promo,#spaces,.ws,.sec,.me,#collapse,.space-more){display:none}
   .app.mini .side:not(.peek) .side-top{padding:2px 0 10px;justify-content:center}
@@ -154,6 +154,12 @@ button{cursor:pointer}
   .app.mini .side:not(.peek) .nav button .cnt{display:block;position:absolute;top:7px;right:7px;width:7px;height:7px;min-width:0;padding:0;font-size:0;border-radius:50%;background:var(--out);box-shadow:0 0 0 2px var(--bg)}
   .app.mini .side:not(.peek) .nav button .cnt:not(.hot){background:var(--blue)}
   .app.mini .side.peek .side-top #collapse .ic{transform:rotate(180deg)}
+  .app.mini .side{background:rgba(15,19,22,.94)}
+  [data-modo=claro] .app.mini .side{background:rgba(255,255,255,.94)}
+  .app.mini .side.peek > *{min-width:228px;animation:peekIn .3s .05s both}
+  .app.mini .side:not(.peek) > *{animation:railBack .28s .12s both}
+  @keyframes peekIn{from{opacity:0}}
+  @keyframes railBack{from{opacity:0}}
   .app.mini .side.peek :is(.lbl,.space .txt,.space .amt,.nav .cnt,.brand .bname,.ws,.me,.sec,#spaces,.sw){animation:lblIn .3s .12s both}
 }
 /* entrada inicial: el riel aparece y los íconos caen uno por uno */
