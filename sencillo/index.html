@@ -192,6 +192,9 @@ button{cursor:pointer}
 h1{font:700 clamp(28px,4.4vw,40px)/1.05 var(--disp);letter-spacing:-.025em;text-wrap:balance}
 h1 u{text-decoration:none;background:linear-gradient(var(--lime),var(--lime)) 0 100%/100% 3px no-repeat;padding-bottom:3px}
 .sub{color:var(--muted);margin-top:10px;font-size:14px}
+.month .hoy-m[hidden]{display:none}
+.month button.hoy-m:hover{background:var(--lime);color:var(--on-lime);filter:brightness(1.06)}
+.month .hoy-m{width:auto;height:34px;min-height:34px;padding:0 12px;border:0;border-radius:999px;background:var(--lime);color:var(--on-lime);font-weight:600;font-size:13px;margin-left:4px}
 .month{display:flex;align-items:center;gap:2px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px}
 .month button{width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center}
 .month button:hover{background:var(--glass3);color:var(--ink)}
@@ -490,6 +493,7 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-outer-s
         <button id="prevM" aria-label="Mes anterior"><span data-ico="chevL"></span></button>
         <span id="mesLbl" class="num" aria-live="polite"></span>
         <button id="nextM" aria-label="Mes siguiente"><span data-ico="chevR"></span></button>
+        <button id="hoyM" class="hoy-m" hidden>Hoy</button>
       </div>
     </div>
     <div id="note" class="note" role="status" hidden></div>
@@ -509,6 +513,10 @@ const fmtK = n => { const a=Math.abs(n||0), sg=n<0?'−':''; return a>=10000 ? s
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2,'0');
 const hoy = () => { const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+/* fechas con un año imposible (p. ej. 2005 por un comprobante mal leído) pasan al año actual */
+const fixFecha = f => { const y=new Date().getFullYear(), m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f||''));
+  if (!m) return hoy(); const fy=+m[1]; if (fy>=y-5 && fy<=y+1) return f;
+  const g = y+'-'+m[2]+'-'+m[3]; return g>hoy() ? (y-1)+'-'+m[2]+'-'+m[3] : g; };
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const MESC = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -598,7 +606,7 @@ async function initStore(){
     mode='local';
     try { const d = JSON.parse(localStorage.getItem(LKEY)||'null'); if(d){ state.cfg=normalize(d.cfg); state.movs=Array.isArray(d.movs)?d.movs:[]; } } catch {}
     note('Modo local: tus datos se guardan solo en este navegador.');
-    state.loading=false; state.anim=true; render(); handleParams(); return;
+    state.loading=false; state.anim=true; render(); arreglarFechas(); handleParams(); return;
   }
   mode='db';
   cfgRef = db.doc('fin/config'); movsCol = db.collection('fin/config/movs');
@@ -608,10 +616,19 @@ async function initStore(){
     () => note('No se pudo leer tu configuración. Recarga la página para intentarlo de nuevo.'));
   movsCol.onSnapshot(s => {
       state.movs = s.docs.map(d => Object.assign({id:d.id}, d.data()));
-      if (!s.metadata.fromCache) { confirmed=true; clearTimeout(timer); note(''); }
+      if (!s.metadata.fromCache) { confirmed=true; clearTimeout(timer); note(''); setTimeout(arreglarFechas,0); }
       if (state.loading) state.anim=true;
       state.loading=false; render();
     }, () => { clearTimeout(timer); state.loading=false; render(); note('No se pudieron leer tus movimientos. Recarga la página para intentarlo de nuevo.'); });
+}
+let fechasRevisadas=false;
+async function arreglarFechas(){
+  if (fechasRevisadas) return; fechasRevisadas=true;
+  const malas = state.movs.filter(m=>fixFecha(m.fecha)!==m.fecha); if (!malas.length) return;
+  if (mode==='local'){ malas.forEach(m=>m.fecha=fixFecha(m.fecha)); localSave(); }
+  else { for (const m of malas){ const { id, ...body } = m; body.fecha=fixFecha(m.fecha); try{ await movsCol.doc(id).set(body); }catch(e){ fail(e); return; } } }
+  if (+state.mes.slice(0,4) < new Date().getFullYear()-5) state.mes=hoy().slice(0,7);
+  render(); toast((malas.length===1?'1 movimiento tenía un año equivocado y pasó a ':malas.length+' movimientos tenían un año equivocado y pasaron a ')+new Date().getFullYear());
 }
 function saveCfg(){
   render();
@@ -620,7 +637,7 @@ function saveCfg(){
   writeChain = writeChain.then(()=>cfgRef.set(snap)).catch(fail);
 }
 async function addMov(m){
-  m.id = m.id || uid(); m.creado = Date.now();
+  m.id = m.id || uid(); m.creado = Date.now(); m.fecha = fixFecha(m.fecha);
   if (mode==='local'){ state.movs.push(m); localSave(); render(); return true; }
   const { id, ...body } = m;
   try { await movsCol.doc(id).set(body); return true; } catch(e){ fail(e); return false; }
@@ -739,7 +756,7 @@ function renderChrome(){
 function render(){
   const anim = state.anim && !reduce; state.anim=false;
   renderChrome();
-  $('#mesLbl').textContent = mesLabel(state.mes);
+  $('#mesLbl').textContent = mesLabel(state.mes); $('#hoyM').hidden = state.mes===hoy().slice(0,7);
   const vt = VIEWS.find(v=>v[0]===state.view)||VIEWS[0];
   $('#crumbB').textContent = vt[1];
   if (state.view==='resumen'){ const p=pendItems().length, h=state.movs.filter(m=>m.fecha===hoy()).length;
@@ -1115,7 +1132,7 @@ function drawMov(){
     <div class="field"><span class="lbl-s">Categoría</span><div class="chips" role="group" aria-label="Categoría">${cats.map(x=>`<button type="button" class="chip" data-cat="${esc(x)}" aria-pressed="${d.cat===x}">${esc(x)}</button>`).join('')}</div></div>
     <div class="row">
       <div class="field" style="flex:1 1 140px"><label for="mCta">Cuenta</label><select id="mCta">${c.cuentas.map(a=>`<option value="${esc(a.id)}" ${a.id===d.cuenta?'selected':''}>${esc(a.nombre)}</option>`).join('')}</select></div>
-      <div class="field" style="flex:1 1 140px"><label for="mFecha">Fecha</label><input id="mFecha" type="date" value="${esc(d.fecha)}" required></div>
+      <div class="field" style="flex:1 1 140px"><label for="mFecha">Fecha</label><input id="mFecha" type="date" value="${esc(d.fecha)}" min="${new Date().getFullYear()-5}-01-01" max="${new Date().getFullYear()+1}-12-31" required></div>
     </div>
     <div class="field"><label for="mNota">Nota (opcional)</label><input id="mNota" value="${esc(d.nota)}" placeholder="${isIn?'Pago de cliente, sueldo…':'Menú, pasaje, a Juan…'}"></div>
     <div id="mErr" class="err" role="alert"></div>
@@ -1281,6 +1298,7 @@ document.addEventListener('click', async ev => {
     else if (toMini){ a.classList.remove('opening'); a.classList.add('closing'); a._t=setTimeout(()=>{ a.classList.remove('closing'); a.classList.add('mini'); setTimeout(moveInd,20); },120); }
     else { a.classList.remove('mini','closing'); a.classList.add('opening'); a._t=setTimeout(()=>a.classList.remove('opening'),600); }
     setTimeout(moveInd,20); setTimeout(moveInd,450); const on=toMini; el.setAttribute('aria-label', on?'Expandir menú':'Contraer menú'); try{localStorage.setItem('sencillo.mini', on?'1':'0')}catch{} return; }
+  if (el.id==='hoyM'){ state.mes=hoy().slice(0,7); render(); return; }
   if (el.id==='prevM'){ state.mes=shiftMes(state.mes,-1); render(); return; }
   if (el.id==='nextM'){ state.mes=shiftMes(state.mes,1); render(); return; }
   if (ds.done){ const [kind,...rest]=ds.done.split(':'); closeModal(); return completar(kind, rest.join(':')); }
