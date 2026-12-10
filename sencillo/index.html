@@ -295,6 +295,11 @@ h1 u{text-decoration:none;background:linear-gradient(var(--lime),var(--lime)) 0 
 .day:first-of-type{padding-top:0}
 .acct{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding-block:6px;border-top:1px solid var(--line)}
 .acct:first-of-type{border-top:0}
+.acct .via{display:block;font-size:12px;color:var(--faint);font-weight:400}
+.space .amt.vl{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--faint)}
+.space[class-ligada=true]{padding-left:22px}
+.space[class-ligada=true] .sq{width:18px;height:18px;border-radius:6px;font-size:9px}
+.row-i.ligada{padding-left:22px}
 .acct.total{font-weight:600;border-top:1px solid var(--line2);margin-top:4px}
 .acct .neg{color:var(--out)}
 .who{display:flex;align-items:center;gap:10px}
@@ -535,6 +540,7 @@ const P = {
   moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   chevUD:'<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   side:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/>',
   cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   dots:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
@@ -553,14 +559,18 @@ const colorFor = name => { const n = String(name||'').toLowerCase();
 const ini = s => { const w = String(s||'?').trim().split(/\s+/).filter(Boolean); return (w.length>1 ? w[0][0]+w[1][0] : (w[0]||'?').slice(0,2)).toUpperCase(); };
 
 const DEFAULT_CFG = {
-  cuentas:[{id:'efectivo',nombre:'Efectivo',inicial:0},{id:'yape',nombre:'Yape',inicial:0},{id:'plin',nombre:'Plin',inicial:0},{id:'bcp',nombre:'BCP',inicial:0},{id:'interbank',nombre:'Interbank',inicial:0}],
+  cuentas:[{id:'efectivo',nombre:'Efectivo',inicial:0},{id:'yape',nombre:'Yape',inicial:0,usa:'bcp'},{id:'plin',nombre:'Plin',inicial:0,usa:'interbank'},{id:'bcp',nombre:'BCP',inicial:0},{id:'interbank',nombre:'Interbank',inicial:0}],
   catGasto:['Comida','Transporte','Casa','Servicios','Salud','Salidas','Compras','Educación','Otros'],
   catIngreso:['Sueldo','Freelance','Ventas','Otros ingresos'],
   presupuestos:{}, metas:[], fijos:[], pendientes:[]
 };
 const normalize = d => { const c = Object.assign(clone(DEFAULT_CFG), clone(d||{}));
   for (const k of ['cuentas','catGasto','catIngreso','metas','fijos','pendientes']) if(!Array.isArray(c[k])) c[k]=clone(DEFAULT_CFG[k]);
-  if(!c.presupuestos || typeof c.presupuestos!=='object') c.presupuestos={}; return c; };
+  if(!c.presupuestos || typeof c.presupuestos!=='object') c.presupuestos={};
+  const has = id => c.cuentas.some(a=>a.id===id);
+  for (const a of c.cuentas){ if (!('usa' in a)) a.usa = a.id==='yape'&&has('bcp') ? 'bcp' : a.id==='plin'&&has('interbank') ? 'interbank' : '';
+    if (a.usa && (!has(a.usa) || a.usa===a.id)) a.usa=''; }
+  return c; };
 
 const state = { cfg: clone(DEFAULT_CFG), movs: [], mes: hoy().slice(0,7), view: 'resumen', filtro:'todos', fcuenta:'', q:'', bq:'', loading:true, anim:true, rep:{m:'gasto', g:'mes'} };
 try { const v = localStorage.getItem('sencillo.view'); if (VIEWS.some(x=>x[0]===v)) state.view = v; } catch {}
@@ -653,8 +663,14 @@ async function handleParams(){
 const cuentaNombre = id => (state.cfg.cuentas.find(c=>c.id===id)||{}).nombre || id || '—';
 const movsDe = mes => state.movs.filter(m => (m.fecha||'').startsWith(mes));
 const sum = (arr, t) => arr.filter(m=>m.tipo===t).reduce((a,m)=>a+(+m.monto||0),0);
-function saldo(cid){ const c=state.cfg.cuentas.find(x=>x.id===cid); let s=+(c&&c.inicial)||0;
-  for(const m of state.movs) if(m.cuenta===cid) s += m.tipo==='ingreso' ? +m.monto : -m.monto; return s; }
+/* Yape usa el saldo de BCP y Plin el de Interbank: comparten la misma plata */
+function raiz(cid){ let id=cid; for(let i=0;i<4;i++){ const a=state.cfg.cuentas.find(x=>x.id===id); if(!a||!a.usa||a.usa===id) break; id=a.usa; } return id; }
+const ctaRaices = () => state.cfg.cuentas.filter(a=>raiz(a.id)===a.id);
+const ligadas = rid => state.cfg.cuentas.filter(a=>a.id!==rid && raiz(a.id)===rid);
+function saldo(cid){ const r=raiz(cid), c=state.cfg.cuentas.find(x=>x.id===r); let s=+(c&&c.inicial)||0;
+  for(const m of state.movs) if(raiz(m.cuenta)===r) s += m.tipo==='ingreso' ? +m.monto : -m.monto; return s; }
+const saldoTotal = () => ctaRaices().reduce((a,c)=>a+saldo(c.id),0);
+const cuentasOrden = () => { const out=[]; for(const r of ctaRaices()){ out.push(r); out.push(...ligadas(r.id)); } for(const a of state.cfg.cuentas) if(!out.includes(a)) out.push(a); return out; };
 function shiftMes(mes, d){ let [y,m]=mes.split('-').map(Number); m+=d; while(m<1){m+=12;y--} while(m>12){m-=12;y++} return y+'-'+pad(m); }
 const mesLabel = mes => { const [y,m]=mes.split('-'); return MES[+m-1].replace(/^./,c=>c.toUpperCase())+' '+y; };
 const mesCorto = mes => { const [y,m]=mes.split('-'); return MESC[+m-1]+' '+y; };
@@ -705,10 +721,10 @@ window.addEventListener('resize', ()=>moveInd());
 function renderChrome(){
   const pend = pendItems().length, movN = movsDe(state.mes).length, cnt = {tablero:pend, movs:movN};
   $('#sideNav').innerHTML = VIEWS.map(([v,t,i])=>`<button data-v="${v}" title="${t}" ${state.view===v?'aria-current="page"':''}>${I(i)}<span class="lbl">${t}</span>${cnt[v]?`<span class="cnt num ${v==='tablero'?'hot':''}">${cnt[v]}</span>`:''}</button>`).join('');
-  const ctas = state.cfg.cuentas, total = ctas.reduce((a,c)=>a+saldo(c.id),0), MAXC=5;
+  const ctas = cuentasOrden(), total = saldoTotal(), MAXC=6;
   $('#wsBtn').innerHTML = `<span class="ws-ic">${I('wallet',18)}</span><span class="tx"><b>Todas las cuentas</b><strong class="num">${esc(fmt(total))}</strong></span><span class="chev">${I('chevUD',16)}</span>`;
   $('#spaces').innerHTML = ctas.slice(0, state.allC?99:MAXC).map(c=>{ const s=saldo(c.id);
-    return `<button class="space" data-cta="${esc(c.id)}" title="${esc(c.nombre)} · ${esc(fmt(s))}" aria-pressed="${state.view==='movs'&&state.fcuenta===c.id}"><span class="sq" style="background:${colorFor(c.nombre)}">${esc(ini(c.nombre))}</span><span class="txt">${esc(c.nombre)}</span><span class="amt num ${s<0?'down':''}">${esc(fmtK(s))}</span></button>`; }).join('')
+    return `<button class="space" data-cta="${esc(c.id)}" title="${esc(c.nombre)} · ${esc(fmt(s))}${raiz(c.id)!==c.id?' (saldo de '+esc(cuentaNombre(raiz(c.id)))+')':''}" class-ligada="${raiz(c.id)!==c.id}" aria-pressed="${state.view==='movs'&&state.fcuenta===c.id}"><span class="sq" style="background:${colorFor(c.nombre)}">${esc(ini(c.nombre))}</span><span class="txt">${esc(c.nombre)}</span>${raiz(c.id)!==c.id ? `<span class="amt vl" title="Usa el saldo de ${esc(cuentaNombre(raiz(c.id)))}">${I('link',12)}${esc(cuentaNombre(raiz(c.id)))}</span>` : `<span class="amt num ${s<0?'down':''}">${esc(fmtK(s))}</span>`}</button>`; }).join('')
     + (ctas.length>MAXC ? `<button class="space space-more" data-act="allc">${state.allC?'Ver menos':'Ver '+(ctas.length-MAXC)+' más'}</button>` : '');
   const nom = (state.cfg.nombre||'').trim();
   $('#meBtn').innerHTML = `<span class="av r" style="background:var(--lime);color:var(--on-lime)">${esc(nom?ini(nom):'TÚ')}</span><span class="tx"><b>${esc(nom||'Pon tu nombre')}</b><small>${mode==='db'?'Guardado en tu cuenta':'Guardado en este navegador'}</small></span><span class="chev">${I('chevR',16)}</span>`;
@@ -830,9 +846,9 @@ function vResumen(){
   const ult = [...ms].sort((a,b)=>(b.fecha+b.creado).localeCompare(a.fecha+a.creado)).slice(0,6);
   const recCard = `<section class="card"><div class="card-h"><div><h2>Movimientos recientes</h2><div class="cap">${esc(mesLabel(state.mes))}</div></div>${ms.length?`<button class="link" data-go="movs">Ver los ${ms.length} ${I('chevR',14)}</button>`:''}</div>
     ${ult.length ? `<div class="list">${ult.map(m=>movRow(m,false)).join('')}</div>` : `<p class="hint">Sin movimientos en ${esc(mesLabel(state.mes))}.</p>`}</section>`;
-  const total = state.cfg.cuentas.reduce((a,c)=>a+saldo(c.id),0);
+  const total = saldoTotal();
   const ctaCard = `<section class="card"><div class="card-h"><div><h2>Saldo por cuenta</h2><div class="cap">Con todo lo registrado</div></div></div>
-    ${state.cfg.cuentas.map(c=>{const s=saldo(c.id);return `<div class="acct"><span class="who"><span class="av" style="background:${colorFor(c.nombre)}">${esc(ini(c.nombre))}</span>${esc(c.nombre)}</span><span class="num ${s<0?'neg':''}">${esc(fmt(s))}</span></div>`}).join('')}
+    ${ctaRaices().map(c=>{const s=saldo(c.id), lg=ligadas(c.id);return `<div class="acct"><span class="who"><span class="av" style="background:${colorFor(c.nombre)}">${esc(ini(c.nombre))}</span><span>${esc(c.nombre)}${lg.length?`<small class="via">con ${esc(lg.map(x=>x.nombre).join(' y '))}</small>`:''}</span></span><span class="num ${s<0?'neg':''}">${esc(fmt(s))}</span></div>`}).join('')}
     <div class="acct total"><span>Total</span><span class="num">${esc(fmt(total))}</span></div>
     ${state.cfg.metas.length ? `<div class="card-h" style="margin:20px 0 12px"><h2>Metas de ahorro</h2></div>${state.cfg.metas.map(goalRow).join('')}` : ''}</section>`;
   return `<div class="stack">${kpis}${chart}
@@ -885,7 +901,7 @@ function vMovs(){
   const q = state.q.trim().toLowerCase();
   let ms = q ? state.movs.filter(m=>(String(m.nota||'')+' '+m.cat+' '+cuentaNombre(m.cuenta)).toLowerCase().includes(q)) : movsDe(state.mes);
   if (state.filtro!=='todos') ms = ms.filter(m=>m.tipo===state.filtro);
-  if (state.fcuenta) ms = ms.filter(m=>m.cuenta===state.fcuenta);
+  if (state.fcuenta){ const fr=state.fcuenta, isRoot=raiz(fr)===fr; ms = ms.filter(m=>m.cuenta===fr || (isRoot && raiz(m.cuenta)===fr)); }
   ms.sort((a,b)=>(b.fecha+b.creado).localeCompare(a.fecha+a.creado));
   const byDay = {}; for(const m of ms) (byDay[m.fecha]=byDay[m.fecha]||[]).push(m);
   const tot = q ? state.movs.length : movsDe(state.mes).length;
@@ -999,9 +1015,13 @@ function vCuentas(){
   const chips = (arr,k) => arr.map(x=>`<button class="chip" data-delcat="${k}" data-name="${esc(x)}" aria-label="Quitar categoría ${esc(x)}">${esc(x)}${I('x',14)}</button>`).join('');
   return `<div class="stack">
   <section class="card"><div class="card-h"><h2>Tus cuentas</h2><span class="aside">Saldo inicial: lo que tenías al empezar</span></div>
-    ${c.cuentas.map(a=>`<div class="row-i"><div class="who"><span class="av" style="background:${colorFor(a.nombre)}">${esc(ini(a.nombre))}</span><div><div class="name">${esc(a.nombre)}</div><div class="hint num">Saldo actual ${esc(fmt(saldo(a.id)))}</div></div></div>
-      <div class="row" style="align-items:center;flex-wrap:nowrap"><span class="money" style="width:140px"><span>S/</span><input class="num" type="number" step="0.01" inputmode="decimal" id="ini-${esc(a.id)}" data-ini="${esc(a.id)}" value="${+a.inicial||0}" aria-label="Saldo inicial de ${esc(a.nombre)}"></span>
-      ${state.movs.some(m=>m.cuenta===a.id)?'<span style="width:40px"></span>':`<button class="icon-btn" data-delcta="${esc(a.id)}" aria-label="Quitar cuenta ${esc(a.nombre)}">${I('trash',18)}</button>`}</div></div>`).join('')}
+    ${cuentasOrden().map(a=>{ const lig=raiz(a.id)!==a.id, hijos=ligadas(a.id);
+      const opts = c.cuentas.filter(o=>o.id!==a.id && raiz(o.id)!==a.id && !(o.usa)).map(o=>`<option value="${esc(o.id)}" ${a.usa===o.id?'selected':''}>Usa el saldo de ${esc(o.nombre)}</option>`).join('');
+      return `<div class="row-i ${lig?'ligada':''}"><div class="who"><span class="av" style="background:${colorFor(a.nombre)}">${esc(ini(a.nombre))}</span><div><div class="name">${esc(a.nombre)}</div><div class="hint num">${lig?'Comparte saldo con '+esc(cuentaNombre(raiz(a.id)))+': '+esc(fmt(saldo(a.id))):'Saldo actual '+esc(fmt(saldo(a.id)))+(hijos.length?' · incluye '+esc(hijos.map(x=>x.nombre).join(' y ')):'')}</div></div></div>
+      <div class="row" style="align-items:center;flex-wrap:wrap;justify-content:flex-end">${hijos.length?'':`<select data-usa="${esc(a.id)}" aria-label="Saldo de ${esc(a.nombre)}" style="width:auto;flex:0 1 230px"><option value="">Saldo propio</option>${opts}</select>`}
+      ${lig?'':`<span class="money" style="width:140px"><span>S/</span><input class="num" type="number" step="0.01" inputmode="decimal" id="ini-${esc(a.id)}" data-ini="${esc(a.id)}" value="${+a.inicial||0}" aria-label="Saldo inicial de ${esc(a.nombre)}"></span>`}
+      ${state.movs.some(m=>m.cuenta===a.id)?'<span style="width:40px"></span>':`<button class="icon-btn" data-delcta="${esc(a.id)}" aria-label="Quitar cuenta ${esc(a.nombre)}">${I('trash',18)}</button>`}</div></div>`; }).join('')}
+    <p class="hint" style="margin-top:10px">Yape usa la plata de tu cuenta BCP y Plin la de Interbank, así que comparten saldo y el total no los cuenta dos veces. Cámbialo arriba si tus apps están ligadas a otro banco.</p>
     <div class="row" style="margin-top:12px;padding-top:16px;border-top:1px solid var(--line)"><div class="field" style="flex:1 1 200px"><label for="nCta">Nueva cuenta</label><input id="nCta" placeholder="BBVA, Scotiabank, tarjeta…"></div><button class="btn" id="addCta">Agregar cuenta</button></div>
   </section>
   <section class="card"><div class="card-h"><h2>Categorías</h2><span class="aside">Toca una para quitarla</span></div>
@@ -1288,7 +1308,7 @@ document.addEventListener('click', async ev => {
     state.cfg.fijos.push({id:uid(),nombre:n,monto:v,tipo,cat,cuenta:$('#fCta').value,dia:Math.max(1,Math.min(31,+$('#fDia').value||1))}); saveCfg(); toast('Fijo agregado'); return; }
   if (el.id==='addCta'){ const n=$('#nCta').value.trim(); if(!n) return $('#nCta').focus(); let id=n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||uid();
     if (state.cfg.cuentas.some(a=>a.id===id)) id+='-'+uid().slice(-4); state.cfg.cuentas.push({id,nombre:n,inicial:0}); saveCfg(); toast('Cuenta agregada'); return; }
-  if (ds.delcta){ state.cfg.cuentas=state.cfg.cuentas.filter(a=>a.id!==ds.delcta); saveCfg(); toast('Cuenta quitada'); return; }
+  if (ds.delcta){ state.cfg.cuentas=state.cfg.cuentas.filter(a=>a.id!==ds.delcta); state.cfg.cuentas.forEach(a=>{ if(a.usa===ds.delcta) a.usa=''; }); saveCfg(); toast('Cuenta quitada'); return; }
   if (el.id==='addCatG' || el.id==='addCatI'){ const k=el.id==='addCatG'?'catGasto':'catIngreso', inp=$(el.id==='addCatG'?'#nCatG':'#nCatI'); const n=inp.value.trim();
     if(!n) return inp.focus(); if(state.cfg[k].includes(n)) return toast('Esa categoría ya existe', true); state.cfg[k].push(n); saveCfg(); toast('Categoría agregada'); return; }
   if (ds.delcat){ const arr=state.cfg[ds.delcat]; if(arr.length<=1) return toast('Deja al menos una categoría', true); state.cfg[ds.delcat]=arr.filter(x=>x!==ds.name); saveCfg(); toast('Categoría quitada'); return; }
@@ -1333,6 +1353,7 @@ document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id==='fcuenta'){ state.fcuenta=t.value; render(); return; }
   if (t.dataset.tope!==undefined){ const v=parseMonto(t.value); if(v>0) state.cfg.presupuestos[t.dataset.tope]=v; else delete state.cfg.presupuestos[t.dataset.tope]; saveCfg(); toast('Tope de '+t.dataset.tope+' guardado'); return; }
+  if (t.dataset.usa!==undefined){ const a=state.cfg.cuentas.find(x=>x.id===t.dataset.usa); if(a){ a.usa=t.value; saveCfg(); toast(t.value?a.nombre+' ahora usa el saldo de '+cuentaNombre(t.value):a.nombre+' tiene su propio saldo'); } return; }
   if (t.dataset.ini!==undefined){ const a=state.cfg.cuentas.find(x=>x.id===t.dataset.ini); if(a){ a.inicial=parseMonto(t.value)||0; saveCfg(); toast('Saldo inicial guardado'); } return; }
 });
 document.addEventListener('keydown', ev => {
