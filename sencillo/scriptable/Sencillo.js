@@ -11,7 +11,8 @@ const CONFIG = {
   cuentas: ['Efectivo', 'Yape', 'Plin', 'BCP', 'Interbank'],
   catGasto: ['Comida', 'Transporte', 'Casa', 'Servicios', 'Salud', 'Salidas', 'Compras', 'Educación', 'Otros'],
   catIngreso: ['Sueldo', 'Freelance', 'Ventas', 'Otros ingresos'],
-  // Saldo con el que empiezas en cada cuenta (opcional), p. ej. { Yape: 150, BCP: 1200 }
+  // Saldo con el que empiezas en cada cuenta (opcional), p. ej. { BCP: 1200, Interbank: 500 }.
+  // Yape usa la plata de BCP y Plin la de Interbank: pon su saldo solo en el banco, no en Yape ni Plin, para no contarlo dos veces.
   saldoInicial: {},
 };
 
