@@ -1,5 +1,5 @@
 // Sencillo: permite abrir la app sin internet. Tus datos no pasan por aquí; siguen en el teléfono.
-const CACHE = 'sencillo-v4';
+const CACHE = 'sencillo-v5';
 const BASE = [
   './', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'

@@ -57,7 +57,7 @@ button{cursor:pointer}
 .content{padding:14px 0 124px}
 @media(min-width:960px){
   .app{grid-template-columns:252px minmax(0,1fr);gap:24px;padding:16px 24px}
-  .app.mini{grid-template-columns:72px minmax(0,1fr)}
+  .app.mini{grid-template-columns:64px minmax(0,1fr)}
   .side{display:flex;flex-direction:column;gap:2px;position:sticky;top:16px;height:calc(100vh - 32px);height:calc(100dvh - 32px);padding:14px 12px;background:var(--glass);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow-y:auto}
   .content{padding:4px 0 40px}
   .bottom,.m-logo{display:none!important}
@@ -109,21 +109,10 @@ button{cursor:pointer}
 .me small{display:block;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .me .tx{flex:1}
 .me .chev{color:var(--faint)}
-.app.mini .side{align-items:center;padding-inline:10px}
-.app.mini :is(.lbl,.space .txt,.space .amt,.nav .cnt,.brand .bname,.ws .tx,.ws .chev,.me .tx,.me .chev,.sw,.promo,.space-more,.sec span,.sec-add){display:none}
-.app.mini .sec{padding:12px 0 4px;justify-content:center}
-.app.mini .sec::after{content:"";width:20px;height:1px;background:var(--line2)}
-.app.mini .side-top{flex-direction:column}
-.app.mini :is(.nav button,.space,.side-foot .it){justify-content:center;width:44px;padding:0}
-.app.mini :is(.ws,.me){justify-content:center;width:48px;padding:8px 0;border-color:transparent;background:transparent}
-.app.mini .nav button[aria-current=page]::before{left:-10px}
-.app.mini .nav button{overflow:visible}
-.app.mini .nav button .cnt.hot{display:block;position:absolute;top:2px;right:0;min-width:16px;height:16px;padding:0 4px;font-size:10px;line-height:16px}
 .space{min-height:36px}
 .nav button,.side-foot .it{min-height:38px}
 @media(min-width:960px){.side{overflow:hidden}}
 .side-mid{flex:1 1 auto;min-height:0;overflow-y:auto;margin:0 -12px;padding:0 12px;scrollbar-width:thin}
-.app.mini .side-mid{margin:0 -10px;padding:0 10px;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
 @media(max-height:1080px){.promo{display:none}}
 @media(max-height:860px){.space{min-height:34px}.nav button,.side-foot .it{min-height:36px}.side .sec{padding-top:10px}}
 @media(max-height:780px){.side .sec{padding-top:10px}.ws{padding:7px 10px}}
@@ -134,8 +123,6 @@ button{cursor:pointer}
 .nav-ind.on{opacity:1}
 .nav-wrap.js .nav button[aria-current=page]{background:transparent}
 .nav-wrap.js .nav button[aria-current=page]::before{display:none}
-.app.mini .nav-ind{left:50%;right:auto;width:44px;margin-left:-22px}
-.app.mini .nav-ind::before{left:-10px}
 .nav button .ic,.side-foot .it .ic{transition:transform .25s cubic-bezier(.3,1.4,.5,1),color .2s}
 .nav button:hover .ic,.side-foot .it:hover .ic{transform:scale(1.12)}
 .nav button[aria-current=page] .ic{animation:pop .4s cubic-bezier(.3,1.5,.5,1)}
@@ -146,6 +133,37 @@ button{cursor:pointer}
 @keyframes lblIn{from{opacity:0;transform:translateX(-6px)}}
 .tema-anim,.tema-anim *{transition:background-color .45s,color .45s,border-color .45s,fill .45s!important}
 @media(prefers-reduced-motion:reduce){.app,.nav-ind,.tema-anim,.tema-anim *{transition:none!important}.app.opening .side *{animation:none!important}}
+
+/* riel delgado (barra encogida) y vista previa al pasar el mouse */
+@media(min-width:960px){
+  .app.mini .side{width:64px;z-index:50;transition:width .38s cubic-bezier(.65,0,.25,1),box-shadow .3s,border-radius .3s,padding .3s}
+  .app.mini .side.peek{width:252px;box-shadow:0 24px 70px rgba(0,0,0,.55);background:var(--bg)}
+  .app.mini .side:not(.peek){align-items:center;padding:12px 8px;border-radius:999px}
+  .side :is(.lbl,.space .txt,.ws .tx,.me .tx,.brand .bname){white-space:nowrap}
+  .app.mini .side:not(.peek) :is(.lbl,.brand .bname,.sw,.promo,#spaces,.ws,.sec,.me,#collapse,.space-more){display:none}
+  .app.mini .side:not(.peek) .side-top{padding:2px 0 10px;justify-content:center}
+  .app.mini .side:not(.peek) .side-mid{margin:0 -8px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;overflow-x:hidden;scrollbar-width:none}
+  .app.mini .side:not(.peek) .side-mid::-webkit-scrollbar{display:none}
+  .app.mini .side:not(.peek) .nav-wrap{width:44px}
+  .app.mini .side:not(.peek) :is(.nav button,.side-foot .it){justify-content:center;width:44px;min-height:40px;padding:0}
+  .app.mini .side:not(.peek) .side-foot{align-items:center;border-top:0;position:relative;padding-top:12px}
+  .app.mini .side:not(.peek) .side-foot::before{content:"";width:24px;height:1px;background:var(--line2);margin-bottom:8px}
+  .app.mini .side:not(.peek) .nav-ind{left:0;right:0;border-radius:12px}
+  .app.mini .side:not(.peek) .nav-ind::before{display:none}
+  .app.mini .side:not(.peek) .nav-ind::after{content:"";position:absolute;right:-3px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)}
+  .app.mini .side:not(.peek) .nav button .cnt{display:block;position:absolute;top:7px;right:7px;width:7px;height:7px;min-width:0;padding:0;font-size:0;border-radius:50%;background:var(--out);box-shadow:0 0 0 2px var(--bg)}
+  .app.mini .side:not(.peek) .nav button .cnt:not(.hot){background:var(--blue)}
+  .app.mini .side.peek .side-top #collapse .ic{transform:rotate(180deg)}
+  .app.mini .side.peek :is(.lbl,.space .txt,.space .amt,.nav .cnt,.brand .bname,.ws,.me,.sec,#spaces,.sw){animation:lblIn .3s .12s both}
+}
+/* entrada inicial: el riel aparece y los íconos caen uno por uno */
+@media(min-width:960px) and (prefers-reduced-motion:no-preference){
+  .boot .side{animation:railIn .6s cubic-bezier(.2,.8,.2,1) both}
+  .boot .side :is(.logo,.nav button,.side-foot .it,.space,.ws,.me){animation:icoIn .45s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(.25s + var(--k,0)*55ms)}
+  .boot .nav-ind{transition:none}
+  @keyframes railIn{from{opacity:0;transform:translateX(-24px) scale(.96)}}
+  @keyframes icoIn{from{opacity:0;transform:translateY(8px) scale(.6)}}
+}
 .help li{margin:0 0 10px;color:var(--muted);font-size:14px}
 .help b{color:var(--ink)}
 .help kbd{font:600 12px var(--font);padding:1px 6px;border-radius:6px;background:var(--glass3);color:var(--ink)}
@@ -541,7 +559,8 @@ const normalize = d => { const c = Object.assign(clone(DEFAULT_CFG), clone(d||{}
 const state = { cfg: clone(DEFAULT_CFG), movs: [], mes: hoy().slice(0,7), view: 'resumen', filtro:'todos', fcuenta:'', q:'', bq:'', loading:true, anim:true, rep:{m:'gasto', g:'mes'} };
 try { const v = localStorage.getItem('sencillo.view'); if (VIEWS.some(x=>x[0]===v)) state.view = v; } catch {}
 try { const r = JSON.parse(localStorage.getItem('sencillo.rep')||'null'); if (r && r.m && r.g) state.rep = r; } catch {}
-try { if (localStorage.getItem('sencillo.mini')==='1') $('#app').classList.add('mini'); } catch {}
+try { if (localStorage.getItem('sencillo.mini')!=='0') $('#app').classList.add('mini'); } catch { $('#app').classList.add('mini'); }
+$('#app').classList.add('boot'); setTimeout(()=>$('#app').classList.remove('boot'), 1600);
 try { if (localStorage.getItem('sencillo.modo')==='claro') document.documentElement.dataset.modo='claro'; } catch {}
 { const h = location.hash.slice(1); if (VIEWS.some(x=>x[0]===h)) state.view = h; }
 
@@ -671,6 +690,12 @@ function moveInd(){ const ind=$('#navInd'), cur=$('#sideNav button[aria-current=
   if(!cur || !cur.offsetParent){ ind.classList.remove('on'); return; }
   ind.style.height=cur.offsetHeight+'px'; ind.style.transform='translateY('+cur.offsetTop+'px)'; ind.classList.add('on'); }
 window.addEventListener('resize', ()=>moveInd());
+{ const sd=document.querySelector('.side'), canPeek=()=>$('#app').classList.contains('mini') && matchMedia('(min-width:960px) and (hover:hover)').matches;
+  const setPeek=on=>{ clearTimeout(sd._p); if (on===sd.classList.contains('peek')) return; sd.classList.toggle('peek',on); const c=$('#collapse'); c.setAttribute('aria-label', on?'Dejar el menú abierto':'Contraer menú'); c.title=c.getAttribute('aria-label'); setTimeout(moveInd,20); setTimeout(moveInd,420); };
+  sd.addEventListener('mouseenter',()=>{ if(canPeek()) sd._p=setTimeout(()=>setPeek(true),110); });
+  sd.addEventListener('mouseleave',()=>{ clearTimeout(sd._p); sd._p=setTimeout(()=>setPeek(false),180); });
+  sd.addEventListener('focusin',()=>{ try{ if(canPeek() && sd.querySelector(':focus-visible')) setPeek(true); }catch{} });
+  sd.addEventListener('focusout',e=>{ if(!sd.contains(e.relatedTarget)) setPeek(false); }); }
 function renderChrome(){
   const pend = pendItems().length, movN = movsDe(state.mes).length, cnt = {tablero:pend, movs:movN};
   $('#sideNav').innerHTML = VIEWS.map(([v,t,i])=>`<button data-v="${v}" title="${t}" ${state.view===v?'aria-current="page"':''}>${I(i)}<span class="lbl">${t}</span>${cnt[v]?`<span class="cnt num ${v==='tablero'?'hot':''}">${cnt[v]}</span>`:''}</button>`).join('');
@@ -682,6 +707,7 @@ function renderChrome(){
   const nom = (state.cfg.nombre||'').trim();
   $('#meBtn').innerHTML = `<span class="av r" style="background:var(--lime);color:var(--on-lime)">${esc(nom?ini(nom):'TÚ')}</span><span class="tx"><b>${esc(nom||'Pon tu nombre')}</b><small>${mode==='db'?'Guardado en tu cuenta':'Guardado en este navegador'}</small></span><span class="chev">${I('chevR',16)}</span>`;
   $('#temaBtn').setAttribute('aria-checked', document.documentElement.dataset.modo!=='claro');
+  if ($('#app').classList.contains('boot')) document.querySelectorAll('.side :is(.logo,.nav button,.side-foot .it,.space,.ws,.me)').forEach((e,i)=>e.style.setProperty('--k',i));
   moveInd();
   const nb = ([v,t,i]) => `<button data-v="${v}" ${state.view===v?'aria-current="page"':''}>${I(i,22)}${t}</button>`;
   $('#bottomNav').innerHTML = [VIEWS[0],VIEWS[1]].map(nb).join('') + `<button class="fab" data-act="menu" aria-label="Registrar">${I('plus',26)}</button>`
@@ -1224,7 +1250,7 @@ document.addEventListener('click', async ev => {
   if (ds.act==='gasto') return openMov({tipo:'gasto'});
   if (ds.act==='ingreso') return openMov({tipo:'ingreso'});
   if (ds.act==='comp') return openComp();
-  if (el.id==='collapse'){ const a=$('#app'); const toMini=!a.classList.contains('mini'); clearTimeout(a._t);
+  if (el.id==='collapse'){ const a=$('#app'); const toMini=!a.classList.contains('mini'); clearTimeout(a._t); const sd=$('.side'); clearTimeout(sd._p); sd.classList.remove('peek');
     if (reduce) a.classList.toggle('mini');
     else if (toMini){ a.classList.remove('opening'); a.classList.add('closing'); a._t=setTimeout(()=>{ a.classList.remove('closing'); a.classList.add('mini'); setTimeout(moveInd,20); },120); }
     else { a.classList.remove('mini','closing'); a.classList.add('opening'); a._t=setTimeout(()=>a.classList.remove('opening'),600); }
